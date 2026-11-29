@@ -188,6 +188,23 @@ analysis, and persistence.
 
 ![Word Cloud](docs/images/case_wordcloud.png)
 
+## Experiment: Disable Stopword Removal
+
+**Change:** In `src/nlp/stage03_transform.py`, I removed `token.is_stop` from the cleaning filter so stopwords are kept.
+
+**Prediction:** Token count will increase, type-token ratio will decrease, and the top tokens will be common words like "the", "of", and "and".
+
+**Results:**
+
+| Metric | Baseline (stopwords removed) | Modified (stopwords kept) |
+|---|---|---|
+| Token count | 138 | 188 |
+| Unique tokens | 118 | 147 |
+| Type-token ratio | 0.9077 | 0.7819 |
+| Top tokens | report, agents, system (3 each) | of (8), and (8), the (5) |
+
+**What I learned:** Stopwords made up about 27% of the cleaned tokens and pushed the meaningful words out of the top of the frequency chart. Keeping them lowered the type-token ratio because the same small words repeat often. The token count (188) is higher than the raw word count (177) because spaCy splits hyphenated words like "red-teaming" into separate tokens. Stopword removal is important for frequency analysis, even though it is a tradeoff.
+
 ## Verification
 
 Run the automated tests:
