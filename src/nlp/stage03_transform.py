@@ -166,7 +166,9 @@ def _clean_text(text: str, nlp_model: spacy.language.Language) -> str:
     # and the hyphen is then dropped, so no fused tokens are produced.
     doc = nlp_model(text)
     text = " ".join(
-        token.text for token in doc if not (token.is_punct or token.is_space)
+        token.text
+        for token in doc
+        if not (token.is_stop or token.is_punct or token.is_space)
     )
 
     return text

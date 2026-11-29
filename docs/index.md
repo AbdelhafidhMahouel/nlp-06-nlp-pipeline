@@ -1,110 +1,139 @@
 # Web Mining and Applied NLP Project Report
 
-Web Mining and Applied NLP | Project 06 | Example Report
+Web Mining and Applied NLP | Project 06 | Abdelhafidh Mahouel | 2026-11
 
-## Overview
+## Opening
 
-This project introduces a complete
-natural language processing pipeline
-for analyzing text extracted from web documents.
+Can a simple, inspectable NLP pipeline show what a research paper is about
+before anyone reads it?
 
-The objective is to acquire HTML,
-validate document structure,
-extract and clean text,
-engineer NLP features,
-analyze vocabulary patterns,
-and persist the results.
+In this project I adapted the course EVTAL pipeline
+(Extract, Validate, Transform, Analyze, Load)
+to analyze a manufacturing research paper instead of the original example.
+I chose manufacturing because of my interest in
+continuous improvement and industrial operations,
+and I compared the results with the original example paper.
 
-The project extends the earlier EVTL architecture
-by introducing an explicit Analyze stage.
+## Data
 
-The resulting architecture is
-Extract, Validate, Transform, Analyze, Load (EVTAL).
+- **Custom source:** [Large Language Models for Manufacturing](https://arxiv.org/abs/2410.21418)
+  (arXiv 2410.21418, submitted 28 Oct 2024, 24 authors,
+  Computer Science > Artificial Intelligence).
+- **Comparison source (original example):** [Agents of Chaos](https://arxiv.org/abs/2602.20021)
+  (arXiv 2602.20021).
 
-## Tools and Methods
+Each source is a public arXiv abstract page.
+The pipeline extracts the title, authors, abstract,
+subject, submission date, and arXiv ID.
 
-The project uses:
+## Techniques Applied
 
-- Python for pipeline orchestration and processing.
-- Requests for retrieving HTML documents.
-- BeautifulSoup for parsing and extracting HTML content.
-- spaCy for tokenization and linguistic text processing.
-- Pandas for structured data transformation.
-- Token counts and type-token ratios for describing vocabulary.
-- Matplotlib for token frequency visualizations.
-- WordCloud for visual exploration of vocabulary.
-- CSV for persistent output.
-- Logging for execution records.
-- Ruff, ty, and pytest for code verification.
-- Zensical and GitHub Pages for published documentation.
+- **Requests** retrieves the HTML page and saves the raw document.
+- **BeautifulSoup** validates the page structure and extracts fields
+  using tags such as `h1.title`, `div.authors`, and `blockquote.abstract`.
+- **Text cleaning:** lowercasing, punctuation removal,
+  whitespace normalization, and spaCy stopword removal.
+- **spaCy** (`en_core_web_sm`) tokenizes the text and flags stopwords and punctuation.
+- **Feature engineering:** word count, token count, unique token count,
+  type-token ratio (TTR), and author count.
+- **collections.Counter**, **Matplotlib**, and **WordCloud**
+  analyze and visualize token frequencies.
+- **Pandas** structures the results and saves them to CSV.
 
-The example retrieves an academic paper's
-abstract page from arXiv.
+## Methods and Settings
 
-The pipeline implements five stages:
-
-- **Extract** - retrieve HTML and preserve the raw document.
-- **Validate** - verify the expected HTML structure.
-- **Transform** - extract metadata, clean text, and engineer NLP features.
-- **Analyze** - compute token frequencies and create visualizations.
-- **Load** - save the processed dataset to a CSV file.
-
-The Transform stage uses spaCy
-with the `en_core_web_sm` English language model.
-
-The example calculates token counts,
-unique token counts, type-token ratios,
-and other derived text features.
-
-The Analyze stage produces a token frequency chart
-and a word cloud.
+- Source URL set in `src/nlp/config.py`: `https://arxiv.org/abs/2410.21418`
+- Output files renamed from `case_` to `mahouel_`.
+- Top tokens displayed in the bar chart: 20.
+- Stopword removal enabled (see the experiment below for the effect of disabling it).
 
 ## Verification
 
-A successful execution displays:
+The pipeline ran with:
 
-    Pipeline executed successfully!
+    uv run python -m nlp.pipeline_web_html
 
-The pipeline records execution details in a project log.
+It finished with `Pipeline executed successfully!` and created:
 
-The following artifacts are created:
+- `data/raw/mahouel_raw.html` - original HTML document.
+- `data/processed/mahouel_processed.csv` - processed NLP dataset.
+- `data/processed/mahouel_top_tokens.png` - token frequency chart.
+- `data/processed/mahouel_wordcloud.png` - word cloud.
 
-- `data/raw/case_raw.html` - original HTML document.
-- `data/processed/case_processed.csv` - processed NLP dataset.
-- `data/processed/case_top_tokens.png` - token frequency chart.
-- `data/processed/case_wordcloud.png` - word cloud visualization.
+Validation confirmed the title, authors, abstract, subjects,
+and dateline were all found.
+The automated tests (`uv run python -m pytest`) passed with 82% coverage.
 
-These results demonstrate that the pipeline can
-acquire, validate, transform, analyze,
-and persist web text data.
+## Results
 
-Automated tests provide additional verification
-of the pipeline's expected behavior.
+| Metric | Manufacturing paper (custom) | Agents of Chaos (example) |
+|---|---|---|
+| Abstract word count | 186 | 177 |
+| Token count (clean) | 125 | 138 |
+| Unique tokens | 108 | 118 |
+| Type-token ratio | 0.864 | 0.9077 |
+| Author count | 24 | 38 |
+| Top tokens | manufacturing (6), llms (5), potential (3) | report, agents, system (3 each) |
 
-## Interpretation
+### Top Tokens
 
-Natural language processing requires
-more than extracting text from documents.
+![Top Tokens](images/mahouel_top_tokens.png)
 
-Text must be represented in ways
-that support meaningful analysis.
+### Word Cloud
 
-Token frequencies describe recurring vocabulary,
-while unique token counts and type-token ratios
-provide measures of vocabulary diversity.
+![Word Cloud](images/mahouel_wordcloud.png)
 
-Visualizations help reveal dominant terms
-and suggest questions for further investigation.
+## Observations
 
-Preprocessing decisions affect these results.
-Removing punctuation, normalizing text,
-and filtering stopwords may reduce noise,
-but can also remove meaningful linguistic information.
+- "manufacturing" and "llms" clearly dominate the custom abstract,
+  so the main topic is visible from the frequency chart alone.
+- The custom abstract is longer than the example (186 vs 177 words)
+  but has fewer cleaned tokens (125 vs 138),
+  because more of its words were stopwords and punctuation.
+- Its TTR (0.864) is lower than the example (0.9077),
+  meaning it repeats its key terms more often.
+- Words such as "processes", "control", "data", and "drive"
+  point to process and quality control themes
+  that connect to continuous improvement.
 
-These techniques remain relevant
-for inspectable NLP workflows,
-even as modern language models provide
-additional approaches to language understanding.
+## Interpretation and Insights
+
+The manufacturing abstract is more focused than the example.
+It repeats a small set of core terms,
+while the Agents of Chaos abstract spreads its vocabulary
+across more varied ideas such as reporting, agents, and systems.
+
+For a continuous improvement analyst,
+this shows that a lightweight pipeline can quickly surface
+the main themes of a technical document
+and help decide which papers are worth reading in detail.
+
+## Experiment: Disabling Stopword Removal
+
+As a small technical modification on the original example,
+I removed `token.is_stop` from the cleaning filter.
+Tokens increased from 138 to 188, TTR dropped from 0.9077 to 0.7819,
+and the top tokens became "of", "and", and "the".
+This confirmed that stopword removal is essential
+for meaningful frequency analysis.
+Stopword removal was enabled again for the custom analysis.
+
+## Limitations
+
+- Only one abstract was analyzed, so counts are small
+  and most tokens appear only once.
+- Abstracts summarize a paper; they do not represent the full text.
+- Hyphenated terms and acronyms (for example, "LLMs")
+  are split or lowercased, which can change their meaning.
+- Unigram frequency ignores word order and context.
+
+## Next Steps
+
+- Analyze several manufacturing and continuous improvement abstracts
+  and compare them as a corpus.
+- Add domain-specific stopwords (for example, "paper") and test their effect.
+- Add bigrams to capture phrases like "quality control" and "language models".
+- Use spaCy named entity recognition to find tools, companies, and methods.
 
 ## Documentation Index
 
@@ -115,15 +144,15 @@ additional approaches to language understanding.
 
 ## Project Links
 
-- [GitHub Repository](https://github.com/denisecase/nlp-06-nlp-pipeline)
-- [Example Pipeline](https://github.com/denisecase/nlp-06-nlp-pipeline/blob/main/src/nlp/pipeline_web_html.py)
-- [Example Configuration](https://github.com/denisecase/nlp-06-nlp-pipeline/blob/main/src/nlp/config.py)
-- [Transform Stage](https://github.com/denisecase/nlp-06-nlp-pipeline/blob/main/src/nlp/stage03_transform.py)
-- [Analyze Stage](https://github.com/denisecase/nlp-06-nlp-pipeline/blob/main/src/nlp/stage04_analyze.py)
+- [GitHub Repository](https://github.com/AbdelhafidhMahouel/nlp-06-nlp-pipeline)
+- [Pipeline](https://github.com/AbdelhafidhMahouel/nlp-06-nlp-pipeline/blob/main/src/nlp/pipeline_web_html.py)
+- [Configuration](https://github.com/AbdelhafidhMahouel/nlp-06-nlp-pipeline/blob/main/src/nlp/config.py)
+- [Transform Stage](https://github.com/AbdelhafidhMahouel/nlp-06-nlp-pipeline/blob/main/src/nlp/stage03_transform.py)
+- [Analyze Stage](https://github.com/AbdelhafidhMahouel/nlp-06-nlp-pipeline/blob/main/src/nlp/stage04_analyze.py)
+- [Adapted Example (denisecase/nlp-06-nlp-pipeline)](https://github.com/denisecase/nlp-06-nlp-pipeline)
+- [Data Source (arXiv 2410.21418)](https://arxiv.org/abs/2410.21418)
 
 ## Project Resources
 
-- [Project Instructions](project-instructions.md)
-- [NLP Evolution](nlp-evolution.md)
 - [Professional Python Guide](https://denisecase.github.io/pro-analytics-02/)
 - [Professional Python Project Explainer](https://pup-pack.github.io/professional-python-project-explainer/)

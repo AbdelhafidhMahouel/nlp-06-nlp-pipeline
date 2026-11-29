@@ -36,37 +36,24 @@ Analyze stage.
 The resulting architecture is
 Extract, Validate, Transform, Analyze, Load (EVTAL).
 
-Starting from the course example, I plan to:
-
-- Point the pipeline at a different arXiv paper on a topic I am interested in.
-- Adjust the cleaning steps (for example, adding domain-specific stopwords)
-  and document each cleaning decision.
-- Compare the type-token ratio and top tokens with the original example.
-- Update the bar chart and word cloud to reflect the new content.
+In this project, I applied the example pipeline to a manufacturing
+research paper, [Large Language Models for Manufacturing](https://arxiv.org/abs/2410.21418),
+because of my interest in continuous improvement and industrial operations.
+I compared its vocabulary with the original example paper, "Agents of Chaos".
 
 The project is configured in
 [pyproject.toml](pyproject.toml).
 
 ## Data
 
-The starting example retrieves an academic paper's abstract page
-from [arXiv](https://arxiv.org/abs/2602.20021).
-This will be replaced with my selected arXiv paper
-as the project develops.
+- **Custom source:** [arXiv 2410.21418 - Large Language Models for Manufacturing](https://arxiv.org/abs/2410.21418)
+  (submitted 28 Oct 2024, 24 authors).
+- **Original example (for comparison):** [arXiv 2602.20021 - Agents of Chaos](https://arxiv.org/abs/2602.20021).
 
-The source document contains:
-
-- Paper title.
-- Authors.
-- Abstract text.
-- Subject categories.
-- Submission information.
-- arXiv identifier.
-
-The pipeline preserves the original HTML,
-extracts document metadata,
-and produces a structured dataset
-with derived NLP features.
+The pipeline extracts the title, authors, abstract,
+subject categories, submission date, and arXiv identifier,
+preserves the original HTML,
+and produces a structured dataset with derived NLP features.
 
 ## Approach
 
@@ -143,26 +130,32 @@ repeatable analysis pipelines.
 ## Run the Project
 
 Follow the [Professional Python Workflow Guide](https://denisecase.github.io/pro-analytics-02/)
-to set up your machine and project environment.
+to set up your machine (Git, VS Code, and uv).
 
-From a VS Code terminal in the project root:
+Then clone the repository and open it in VS Code:
 
 ```shell
+git clone https://github.com/AbdelhafidhMahouel/nlp-06-nlp-pipeline
+cd nlp-06-nlp-pipeline
+code .
+```
+
+From a VS Code terminal in the project root,
+set up the environment and run the pipeline:
+
+```shell
+uv python pin 3.14
+uv python install
+uv sync
 uv run python -m nlp.pipeline_web_html
 ```
 
+To analyze a different arXiv paper,
+change `PAGE_URL` in [src/nlp/config.py](src/nlp/config.py).
+
 ## Results
 
-The pipeline retrieves an HTML document,
-validates its structure,
-extracts bibliographic information,
-and cleans the abstract text.
-
-It calculates NLP features,
-produces frequency visualizations,
-and writes the results to a CSV file.
-
-Successful execution produces:
+Successful execution ends with:
 
 ```shell
 ========================
@@ -173,24 +166,38 @@ Pipeline executed successfully!
 The following files are created:
 
 - `project.log` - pipeline execution log.
-- `data/raw/case_raw.html` - original HTML document.
-- `data/processed/case_processed.csv` - processed NLP dataset.
-- `data/processed/case_top_tokens.png` - token frequency bar chart.
-- `data/processed/case_wordcloud.png` - word cloud visualization.
+- `data/raw/mahouel_raw.html` - original HTML document.
+- `data/processed/mahouel_processed.csv` - processed NLP dataset.
+- `data/processed/mahouel_top_tokens.png` - token frequency bar chart.
+- `data/processed/mahouel_wordcloud.png` - word cloud visualization.
 
-These artifacts provide evidence of successful
-data acquisition, validation, transformation,
-analysis, and persistence.
+| Metric | Manufacturing paper (custom) | Agents of Chaos (example) |
+|---|---|---|
+| Abstract word count | 186 | 177 |
+| Token count (clean) | 125 | 138 |
+| Unique tokens | 108 | 118 |
+| Type-token ratio | 0.864 | 0.9077 |
+| Author count | 24 | 38 |
+| Top tokens | manufacturing (6), llms (5), potential (3) | report, agents, system (3 each) |
 
-### Example Visualizations
+The manufacturing abstract is more focused than the example:
+it repeats a small set of core terms ("manufacturing", "llms"),
+giving it a lower type-token ratio.
+Words like "processes", "control", and "data"
+connect the paper to process and quality improvement.
+The full narrative is in the
+[hosted documentation](https://abdelhafidhmahouel.github.io/nlp-06-nlp-pipeline/).
 
-![Top Tokens](docs/images/case_top_tokens.png)
+### Visualizations
 
-![Word Cloud](docs/images/case_wordcloud.png)
+![Top Tokens](docs/images/mahouel_top_tokens.png)
+
+![Word Cloud](docs/images/mahouel_wordcloud.png)
 
 ## Experiment: Disable Stopword Removal
 
-**Change:** In `src/nlp/stage03_transform.py`, I removed `token.is_stop` from the cleaning filter so stopwords are kept.
+**Change:** In `src/nlp/stage03_transform.py`, I removed `token.is_stop` from the cleaning filter so stopwords are kept
+(run on the original example paper).
 
 **Prediction:** Token count will increase, type-token ratio will decrease, and the top tokens will be common words like "the", "of", and "and".
 
@@ -203,7 +210,7 @@ analysis, and persistence.
 | Type-token ratio | 0.9077 | 0.7819 |
 | Top tokens | report, agents, system (3 each) | of (8), and (8), the (5) |
 
-**What I learned:** Stopwords made up about 27% of the cleaned tokens and pushed the meaningful words out of the top of the frequency chart. Keeping them lowered the type-token ratio because the same small words repeat often. The token count (188) is higher than the raw word count (177) because spaCy splits hyphenated words like "red-teaming" into separate tokens. Stopword removal is important for frequency analysis, even though it is a tradeoff.
+**What I learned:** Stopwords made up about 27% of the cleaned tokens and pushed the meaningful words out of the top of the frequency chart. Keeping them lowered the type-token ratio because the same small words repeat often. The token count (188) is higher than the raw word count (177) because spaCy splits hyphenated words like "red-teaming" into separate tokens. Stopword removal is important for frequency analysis, even though it is a tradeoff. Stopword removal was turned back on for the custom analysis.
 
 ## Verification
 
@@ -320,6 +327,8 @@ testing, documentation, and code quality.
 ## Links
 
 - [Hosted Documentation](https://abdelhafidhmahouel.github.io/nlp-06-nlp-pipeline/)
+- [Data Source: arXiv 2410.21418](https://arxiv.org/abs/2410.21418)
+- [Adapted Example: denisecase/nlp-06-nlp-pipeline](https://github.com/denisecase/nlp-06-nlp-pipeline)
 - [Professional Python Workflow Guide](https://denisecase.github.io/pro-analytics-02/)
 - [Citation](CITATION.cff)
 - [License](LICENSE)
